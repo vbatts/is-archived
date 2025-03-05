@@ -72,7 +72,9 @@ type Cargo struct {
 }
 
 type Target struct {
-	Dependencies map[string]interface{} `toml:"dependencies"`
+	Dependencies      map[string]interface{} `toml:"dependencies"`
+	DevDependencies   map[string]interface{} `toml:"dev-dependencies"`
+	BuildDependencies map[string]interface{} `toml:"build-dependencies"`
 }
 
 // Workspace is https://doc.rust-lang.org/book/ch14-03-cargo-workspaces.html

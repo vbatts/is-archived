@@ -31,6 +31,12 @@ func TestCargoLoad(t *testing.T) {
 	if got, exp := len(c.Dependencies), 6; got != exp {
 		t.Errorf("expected %d deps; got %d", exp, got)
 	}
+	if _, ok := c.DevDependencies["yins"]; !ok {
+		t.Errorf("expected dev-dependency %q; got %v", "yins", c.DevDependencies)
+	}
+	if _, ok := c.BuildDependencies["youins"]; !ok {
+		t.Errorf("expected build-dependency %q; got %v", "youins", c.BuildDependencies)
+	}
 }
 
 func TestCargoLoadWorkspace(t *testing.T) {
@@ -41,8 +47,7 @@ func TestCargoLoadWorkspace(t *testing.T) {
 	}
 
 	if got, exp := len(c.Workspace.Dependencies), 49; got != exp {
-		t.Errorf("expected %d deps; got %d", exp, got)
-		t.Fatalf("%#v", c.Workspace)
+		t.Errorf("expected %d workspace deps; got %d", exp, got)
 	}
 }
 
