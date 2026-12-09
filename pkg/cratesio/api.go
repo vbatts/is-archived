@@ -100,10 +100,12 @@ func FetchSingle(pkgname string) (*Single, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusTooManyRequests {
+	switch {
+	case resp.StatusCode == http.StatusNotFound:
+		return nil, fmt.Errorf("%q: %w", pkgname, ErrNotFound)
+	case resp.StatusCode == http.StatusTooManyRequests:
 		return nil, fmt.Errorf("fetching %q: rate limited by crates.io (429)", u)
-	}
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNotFound {
+	case resp.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("fetching %q: unexpected status %s", u, resp.Status)
 	}
 
