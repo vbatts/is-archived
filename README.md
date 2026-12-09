@@ -40,11 +40,21 @@ Go create a personal access token (PAT) on your [Github Setting](https://github.
 export GITHUB_TOKEN=<your_github_pat>
 ```
 
+## GitLab
+
+Projects on gitlab.com, and on self-hosted GitLab instances, are checked without a token.
+Optionally, a gitlab.com personal access token (with `read_api` scope) raises the rate limit and allows checking private projects.
+It is only ever sent to gitlab.com.
+
+```shell
+export GITLAB_TOKEN=<your_gitlab_pat>
+```
+
 ## Roadmap Ideas
 
 - [ ] multiple source code services
   - [x] github repo API
-  - [ ] gitlab project API (like https://docs.gitlab.com/ee/api/projects.html#get-single-project)
+  - [x] gitlab GraphQL API (gitlab.com and self-hosted) https://docs.gitlab.com/api/graphql/reference/#queryproject
   - [ ] bitbucket project API (like https://developer.atlassian.com/cloud/bitbucket/rest/api-group-repositories/#api-repositories-workspace-repo-slug-get)
   - [x] gogs/gitea/forgejo API (like https://docs.gitea.com/api/1.23/#tag/repository/operation/repoGet)
 - [ ] multiple languages
