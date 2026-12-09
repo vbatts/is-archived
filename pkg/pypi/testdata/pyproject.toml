@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "example"
+version = "0.1.0"
+dependencies = [
+  "requests[socks]>=2.31",
+  "aiohttp>=3,<4",
+  "async-timeout<6.0,>=4.0; python_version < \"3.11\"",
+  "Ruamel.YAML>=0.15",
+  "mylib @ git+https://github.com/example/mylib.git@v1.2.0#egg=mylib",
+  "wheelonly @ https://example.com/wheelonly-1.0-py3-none-any.whl",
+]
+
+[project.optional-dependencies]
+cli = ["click~=8.0", "colorama!=0.4.5"]
+
+[project.urls]
+Homepage = "https://example.readthedocs.io"
+"Source Code" = "https://github.com/example/example.git"
+
+[dependency-groups]
+test = ["pytest>=8", {include-group = "lint"}]
+lint = ["ruff"]

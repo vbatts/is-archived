@@ -6,7 +6,7 @@ Currently checks:
 - golang `go.mod`
 - rust `Cargo.toml` and `Cargo.lock`
 - nodejs `package.json`
-- python `requirements.txt`
+- python `requirements.txt` and `pyproject.toml`
 
 ## Usage
 
@@ -51,7 +51,7 @@ export GITHUB_TOKEN=<your_github_pat>
   - [x] golang `go.mod`
   - [x] javascript / npm `packages.json`
   - [x] python / pypi `requirements.txt`
-    - [ ] `pyproject.toml` https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
+    - [x] `pyproject.toml` https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
   - [x] rust `Cargo.toml`
   - [ ] ruby / rubygems `Gemfile`
     - [API](https://guides.rubygems.org/rubygems-org-api/)
