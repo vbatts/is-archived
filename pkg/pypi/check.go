@@ -8,6 +8,7 @@ import (
 	"net/http"
 	urlpkg "net/url"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/sirupsen/logrus"
@@ -82,67 +83,78 @@ func parseReqLine(line string) string {
 	return line
 }
 
+// fetchSingle is swappable so tests can avoid hitting PyPI.
+var fetchSingle = FetchSingle
+
+// ToCheck looks up each project name on PyPI and collects the source
+// repository it lists.
 func ToCheck(reqs []string) ([]check.Check, error) {
 	checks := []check.Check{}
 	for _, req := range reqs {
-		pkg, err := FetchSingle(req)
+		pkg, err := fetchSingle(req)
 		if err != nil {
-			logrus.Errorf("[pypi] failed to fetch for %q", req)
+			logrus.Errorf("[pypi] failed to fetch for %q: %s", req, err)
 			continue
 		}
-		confidence := 0.0
-		check := check.Check{
+		urls := map[string]string{"home_page": pkg.Info.HomePage}
+		for k, v := range pkg.Info.ProjectURLs {
+			urls[k] = v
+		}
+		u := repoURLFromProjectURLs(urls)
+		if u == nil {
+			logrus.Infof("  could not determine source repo for %q", pkg.Info.Name)
+			continue
+		}
+		checks = append(checks, check.Check{
 			Lang:    Name,
 			PkgName: pkg.Info.Name,
-			//VcsUrl:  u,
-		}
-		if pkg.Info.HomePage != "" {
-			logrus.Debugf("[pypi] %q - Homepage: %q", req, pkg.Info.HomePage)
-			u, err := urlpkg.Parse(pkg.Info.HomePage)
-			if err != nil {
-				logrus.Errorf("[pypi] %q Error parsing URL %q", req, pkg.Info.HomePage)
-			} else {
-				for _, domain := range types.RepoerDomains() {
-					if u.Host == domain {
-						confidence = 1.0
-						check.VcsUrl = u
-					}
-				}
-			}
-		}
-		for k, v := range pkg.Info.ProjectURLs {
-			// TODO get repo from pkg.Info.ProjectURLs where key is like "Github: repo" ??
-			// which is sloppy. These keys seem like openended strings:
-			// "source", "github", "Github: repo", etc
-			logrus.Debugf("[pypi] %q - found projectURL %q", req, k)
-			if confidence < 1.0 {
-				for _, pun := range projectUrlNames {
-					if strings.EqualFold(pun, k) && v != "" {
-						logrus.Debugf("[pypi] %q - trying %q : %s", req, k, v)
-						u, err := urlpkg.Parse(v)
-						if err != nil {
-							logrus.Errorf("[pypi] %q Error parsing URL %q", req, v)
-						} else {
-							for _, domain := range types.RepoerDomains() {
-								if u.Host == domain {
-									check.VcsUrl = u
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-		if check.VcsUrl == nil {
-			logrus.Infof("  could not determine source repo for %q", check.PkgName)
-			continue
-		}
-		checks = append(checks, check)
+			VcsUrl:  u,
+		})
 	}
 	return checks, nil
 }
 
-var projectUrlNames = []string{"source", "github", "Github: repo", "homepage"}
+// projectUrlNames are the project URL labels most likely to point at the
+// source repository, most preferred first. Labels are compared after
+// lowercasing and dropping everything but letters and digits, so
+// "Source Code", "source_code", and "GitHub: repo" all match.
+var projectUrlNames = []string{"source", "sourcecode", "repository", "repo", "code", "githubrepo", "github", "homepage"}
+
+var labelNormRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+// repoURLFromProjectURLs picks the most likely source repository from a set
+// of labeled project URLs (PyPI's project_urls, home_page, or a
+// pyproject.toml [project.urls] table). Only URLs on a host with a
+// registered Repoer are considered, since labels like "Homepage" often
+// point at documentation sites.
+func repoURLFromProjectURLs(urls map[string]string) *urlpkg.URL {
+	byLabel := map[string]string{}
+	for k, v := range urls {
+		if v != "" {
+			byLabel[labelNormRe.ReplaceAllString(strings.ToLower(k), "")] = v
+		}
+	}
+	domains := types.RepoerDomains()
+	for _, label := range projectUrlNames {
+		v, ok := byLabel[label]
+		if !ok {
+			continue
+		}
+		u, err := urlpkg.Parse(strings.TrimSpace(v))
+		if err != nil {
+			logrus.Debugf("[pypi] error parsing %s URL %q: %s", label, v, err)
+			continue
+		}
+		u.Host = strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+		for _, domain := range domains {
+			if u.Host == domain {
+				u.Path = strings.TrimSuffix(strings.TrimSuffix(u.Path, "/"), ".git")
+				return u
+			}
+		}
+	}
+	return nil
+}
 
 type Package struct {
 	Info Info `json:"info"`
@@ -175,6 +187,10 @@ func FetchSingle(pkg string) (*Package, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("fetching %q: unexpected status %s", u, resp.Status)
+	}
 
 	buf, err := io.ReadAll(resp.Body)
 	if err != nil {
