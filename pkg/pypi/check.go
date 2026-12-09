@@ -120,37 +120,65 @@ func ToCheck(reqs []string) ([]check.Check, error) {
 // "Source Code", "source_code", and "GitHub: repo" all match.
 var projectUrlNames = []string{"source", "sourcecode", "repository", "repo", "code", "githubrepo", "github", "homepage"}
 
+// repoLabels are the projectUrlNames that name a repository outright, so
+// their URL is worth checking even on a host no Repoer claims by domain
+// (e.g. a self-hosted forgejo/gitea, or codeberg.org).
+var repoLabels = []string{"source", "sourcecode", "repository", "repo", "code", "githubrepo", "github"}
+
 var labelNormRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 // repoURLFromProjectURLs picks the most likely source repository from a set
 // of labeled project URLs (PyPI's project_urls, home_page, or a
-// pyproject.toml [project.urls] table). Only URLs on a host with a
-// registered Repoer are considered, since labels like "Homepage" often
-// point at documentation sites.
+// pyproject.toml [project.urls] table).
+//
+// URLs on a host with a registered Repoer (e.g. github.com) are preferred,
+// in projectUrlNames order. Failing that, a URL under one of the repoLabels
+// is used whatever its host, leaving it to the wildcard Repoers to probe.
+// "Homepage" is only trusted on a known host, since it often points at a
+// documentation site.
 func repoURLFromProjectURLs(urls map[string]string) *urlpkg.URL {
-	byLabel := map[string]string{}
+	byLabel := map[string]*urlpkg.URL{}
 	for k, v := range urls {
-		if v != "" {
-			byLabel[labelNormRe.ReplaceAllString(strings.ToLower(k), "")] = v
+		if v == "" {
+			continue
 		}
+		label := labelNormRe.ReplaceAllString(strings.ToLower(k), "")
+		u, err := urlpkg.Parse(strings.TrimPrefix(strings.TrimSpace(v), "git+"))
+		if err != nil {
+			logrus.Debugf("[pypi] error parsing %s URL %q: %s", k, v, err)
+			continue
+		}
+		if u.Scheme != "https" && u.Scheme != "http" {
+			continue
+		}
+		u.User = nil
+		u.RawQuery = ""
+		u.Fragment = ""
+		u.Host = strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+		u.Path = strings.TrimSuffix(strings.TrimSuffix(u.Path, "/"), ".git")
+		byLabel[label] = u
 	}
+
 	domains := types.RepoerDomains()
 	for _, label := range projectUrlNames {
-		v, ok := byLabel[label]
+		u, ok := byLabel[label]
 		if !ok {
 			continue
 		}
-		u, err := urlpkg.Parse(strings.TrimSpace(v))
-		if err != nil {
-			logrus.Debugf("[pypi] error parsing %s URL %q: %s", label, v, err)
-			continue
-		}
-		u.Host = strings.TrimPrefix(strings.ToLower(u.Host), "www.")
 		for _, domain := range domains {
 			if u.Host == domain {
-				u.Path = strings.TrimSuffix(strings.TrimSuffix(u.Path, "/"), ".git")
 				return u
 			}
+		}
+	}
+	for _, label := range repoLabels {
+		u, ok := byLabel[label]
+		if !ok {
+			continue
+		}
+		// needs at least /org/repo to be a repository
+		if strings.Count(strings.Trim(u.Path, "/"), "/") >= 1 {
+			return u
 		}
 	}
 	return nil
