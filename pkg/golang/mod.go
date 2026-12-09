@@ -76,15 +76,6 @@ type Import struct {
 	Indirect bool   `json:"Indirect"`
 }
 
-func inArray(str string, arr []string) bool {
-	for _, v := range arr {
-		if strings.EqualFold(str, v) {
-			return true
-		}
-	}
-	return false
-}
-
 func hasPrefixArray(str string, arr []string) bool {
 	for _, v := range arr {
 		if strings.HasPrefix(str, v) {
@@ -94,6 +85,9 @@ func hasPrefixArray(str string, arr []string) bool {
 	return false
 }
 
+// metaImportForPath is swappable so tests can avoid network lookups.
+var metaImportForPath = vcs.MetaImportForPath
+
 func ToCheck(m *Mod) ([]check.Check, error) {
 	// collect the list first
 	toCheck := []check.Check{}
@@ -101,7 +95,7 @@ func ToCheck(m *Mod) ([]check.Check, error) {
 	for _, req := range m.Require {
 		if !hasPrefixArray(req.Path, rDomains) {
 			logrus.Debugf("[%s] inspecting possible meta path %q", Name, req.Path)
-			_, mi, err := vcs.MetaImportForPath(req.Path)
+			_, mi, err := metaImportForPath(req.Path)
 			if err == nil { // ignoring this error as we'll just skip and continue ...
 				if len(mi) == 0 {
 					// we didn't get any meta imports from that import path
@@ -113,15 +107,15 @@ func ToCheck(m *Mod) ([]check.Check, error) {
 					logrus.Infof("[%s] skipping %q as %q didn't parse well: %v", Name, req.Path, mi[0].RepoRoot, err)
 					continue
 				}
-				if !inArray(u.Host, rDomains) {
-					logrus.Debugf("[%s] do not have a repo check for %q", Name, u.String())
-				} else {
-					toCheck = append(toCheck, check.Check{
-						Lang:    Name,
-						PkgName: req.Path,
-						VcsUrl:  u,
-					})
-				}
+				// Hand it on even if no Repoer claims u.Host by domain:
+				// types.RepoerRun falls back to wildcard Repoers (e.g.
+				// forgejo/gitea, which may be self-hosted anywhere).
+				u.Path = strings.TrimSuffix(u.Path, ".git")
+				toCheck = append(toCheck, check.Check{
+					Lang:    Name,
+					PkgName: req.Path,
+					VcsUrl:  u,
+				})
 			}
 			continue
 		}

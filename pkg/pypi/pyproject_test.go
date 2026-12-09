@@ -124,6 +124,18 @@ func TestRepoURLFromProjectURLs(t *testing.T) {
 		{map[string]string{"Repository": "https://www.github.com/o/r.git/"}, "https://github.com/o/r"},
 		// homepage on a docs site, so nothing usable
 		{map[string]string{"Homepage": "https://o.readthedocs.io"}, ""},
+		// repository labels on a host no Repoer claims are left for the
+		// wildcard (forgejo/gitea) Repoer to probe
+		{map[string]string{"Source": "https://codeberg.org/o/r"}, "https://codeberg.org/o/r"},
+		{map[string]string{"Repository": "git+https://codeberg.org/o/r.git"}, "https://codeberg.org/o/r"},
+		{map[string]string{"Homepage": "https://example.org", "Source Code": "https://git.example.org/o/r/"}, "https://git.example.org/o/r"},
+		// ... but a known host still wins
+		{map[string]string{"Source": "https://codeberg.org/o/r", "GitHub": "https://github.com/o/r"}, "https://github.com/o/r"},
+		// homepage alone is not trusted on an unknown host
+		{map[string]string{"Homepage": "https://codeberg.org/o/r"}, ""},
+		// not a repository path
+		{map[string]string{"Source": "https://codeberg.org/o"}, ""},
+		{map[string]string{"Source": "ftp://example.org/o/r"}, ""},
 		// falls through an unsupported host to the next label
 		{map[string]string{"Source": "https://example.com/o/r", "home_page": "https://github.com/o/r"}, "https://github.com/o/r"},
 	}

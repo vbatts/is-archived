@@ -32,7 +32,7 @@ func (r forgejoRepoer) Run(ck *check.Check) error {
 		return nil
 	}
 
-	rr, ok, err := FetchRepo(ck.VcsUrl.Scheme, ck.VcsUrl.Host, org, repo)
+	rr, ok, err := FetchRepo(apiScheme(ck.VcsUrl), ck.VcsUrl.Host, org, repo)
 	if err != nil {
 		return err
 	}
@@ -42,6 +42,16 @@ func (r forgejoRepoer) Run(ck *check.Check) error {
 	}
 	ck.Archived = rr.Archived
 	return nil
+}
+
+// apiScheme is the scheme to reach the forge's web API at. Repository URLs
+// arrive in many forms (git+https://, ssh://git@host/, git://), but the API
+// is served over https, or plain http only if the URL explicitly said so.
+func apiScheme(u *urlpkg.URL) string {
+	if u.Scheme == "http" {
+		return "http"
+	}
+	return "https"
 }
 
 func orgRepoFromURL(vcsurl *urlpkg.URL) (string, string) {
