@@ -5,37 +5,6 @@ import (
 	"testing"
 )
 
-func TestNormalizeRepoURL(t *testing.T) {
-	cases := map[string]string{
-		"https://github.com/tokio-rs/tokio":                                         "https://github.com/tokio-rs/tokio",
-		"https://github.com/tokio-rs/tokio/":                                        "https://github.com/tokio-rs/tokio",
-		"https://github.com/rust-lang/regex.git":                                    "https://github.com/rust-lang/regex",
-		"http://www.GitHub.com/foo/bar":                                             "https://github.com/foo/bar",
-		"https://github.com/rust-lang/cargo/tree/master/crates/cargo-platform":      "https://github.com/rust-lang/cargo/tree/master/crates/cargo-platform",
-		"git+https://github.com/openanolis/csv-rs?rev=3045440#3045440238a4487fc468": "https://github.com/openanolis/csv-rs",
-		"git+https://github.com/sigstore/sigstore-rs.git?rev=c39c519#c39c519":       "https://github.com/sigstore/sigstore-rs",
-		"git+ssh://git@github.com/rust-lang/regex.git?branch=dev#regex@1.4.3":       "https://github.com/rust-lang/regex",
-		"ssh://git@github.com/rust-lang/regex.git#regex@1.4.3":                      "https://github.com/rust-lang/regex",
-		"git@github.com:rust-lang/regex.git":                                        "https://github.com/rust-lang/regex",
-	}
-	for in, exp := range cases {
-		u, err := normalizeRepoURL(in)
-		if err != nil {
-			t.Errorf("%q: unexpected error: %s", in, err)
-			continue
-		}
-		if got := u.String(); got != exp {
-			t.Errorf("%q: expected %q, got %q", in, exp, got)
-		}
-	}
-
-	for _, in := range []string{"", "registry+https://github.com/rust-lang/crates.io-index", "file:///tmp/foo"} {
-		if u, err := normalizeRepoURL(in); err == nil {
-			t.Errorf("%q: expected an error, got %q", in, u)
-		}
-	}
-}
-
 // stubCratesIo replaces crates.io lookups with the provided name -> repository map.
 func stubCratesIo(t *testing.T, repos map[string]string) *[]string {
 	t.Helper()

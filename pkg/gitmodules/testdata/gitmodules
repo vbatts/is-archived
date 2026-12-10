@@ -1,0 +1,28 @@
+# a typical mix of submodule URL forms
+[submodule "vendor/https"]
+	path = vendor/https
+	url = https://github.com/example/https.git
+[submodule "vendor/scp"]
+	path = vendor/scp
+	url = git@github.com:example/scp.git
+	branch = main
+[Submodule "Quoted \"Name\""]
+	Path = "vendor/with space"
+	URL = "ssh://git@gitlab.com/group/sub/proj.git" ; trailing comment
+[submodule "sibling"]
+	path = sibling
+	url = ../sibling.git
+[submodule "child"]
+	path = child
+	url = ./child
+[submodule "local"]
+	path = local
+	url = /srv/git/local.git
+[submodule "nourl"]
+	path = nourl
+[submodule "continued"]
+	path = continued
+	url = https://codeberg.org/\
+example/continued
+[core]
+	url = https://github.com/not/a-submodule

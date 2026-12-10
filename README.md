@@ -7,6 +7,7 @@ Currently checks:
 - rust `Cargo.toml` and `Cargo.lock`
 - nodejs `package.json`
 - python `requirements.txt` and `pyproject.toml`
+- git submodules `.gitmodules`
 
 ## Usage
 
@@ -63,10 +64,15 @@ export GITLAB_TOKEN=<your_gitlab_pat>
   - [x] python / pypi `requirements.txt`
     - [x] `pyproject.toml` https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
   - [x] rust `Cargo.toml`
+  - [x] `.gitmodules`
+  - [ ] sourced workflows in `.github/workflows/*`
   - [ ] ruby / rubygems `Gemfile`
     - [API](https://guides.rubygems.org/rubygems-org-api/)
     - [Gemfile locks](https://stackoverflow.com/questions/7517524/understanding-the-gemfile-lock-file)
     - [Bundler Lockfile parser](https://github.com/rubygems/rubygems/blob/07e3756fd894e5ded0206bc309dc64ff8ba48f8f/bundler/lib/bundler/lockfile_parser.rb#L4)
+  - [ ] C#/.NET `*.csproj` has PackageReference's
+  - [ ] PHP `composer.json`
+  - [ ] Java / Kotlin `pom.xml` and `build.gradle` files
   - [ ] who knows?
 - [x] golang to pull-through the HTML `<meta name="go-import" ...` redirects
 - [ ] detect if stdout is terminal or pipe. If Terminal, then get fancy with [bubbletea](https://github.com/charmbracelet/bubbletea)

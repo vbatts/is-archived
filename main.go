@@ -11,6 +11,7 @@ import (
 	_ "github.com/vbatts/is-archived/pkg/forgejo"
 	_ "github.com/vbatts/is-archived/pkg/gh"
 	_ "github.com/vbatts/is-archived/pkg/gitlab"
+	_ "github.com/vbatts/is-archived/pkg/gitmodules"
 	_ "github.com/vbatts/is-archived/pkg/golang"
 	_ "github.com/vbatts/is-archived/pkg/npm"
 	_ "github.com/vbatts/is-archived/pkg/pypi"
