@@ -1,0 +1,6 @@
+name: loop
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup
+    - uses: loop-org/loop-action@v1

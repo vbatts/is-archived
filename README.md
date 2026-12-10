@@ -8,6 +8,7 @@ Currently checks:
 - nodejs `package.json`
 - python `requirements.txt` and `pyproject.toml`
 - git submodules `.gitmodules`
+- GitHub Actions `uses:` in `.github/workflows/*`
 
 ## Usage
 
@@ -65,7 +66,7 @@ export GITLAB_TOKEN=<your_gitlab_pat>
     - [x] `pyproject.toml` https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
   - [x] rust `Cargo.toml`
   - [x] `.gitmodules`
-  - [ ] sourced workflows in `.github/workflows/*`
+  - [x] sourced workflows in `.github/workflows/*`
   - [ ] ruby / rubygems `Gemfile`
     - [API](https://guides.rubygems.org/rubygems-org-api/)
     - [Gemfile locks](https://stackoverflow.com/questions/7517524/understanding-the-gemfile-lock-file)
