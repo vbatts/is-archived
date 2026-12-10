@@ -31,44 +31,6 @@ func isCratesIoSource(source string) bool {
 	return false
 }
 
-// normalizeRepoURL turns the many ways a repository is referenced
-// (crates.io "repository" metadata, `git = "..."` dependencies, and Cargo.lock
-// `git+...` sources) into a plain https URL of the repository, e.g.
-// "git+ssh://git@github.com/foo/bar.git?rev=abc#abc" -> "https://github.com/foo/bar".
-func normalizeRepoURL(raw string) (*urlpkg.URL, error) {
-	raw = strings.TrimSpace(raw)
-	raw = strings.TrimPrefix(raw, "git+")
-	// scp-like syntax: git@github.com:foo/bar.git
-	if !strings.Contains(raw, "://") {
-		if at := strings.Index(raw, "@"); at >= 0 {
-			if colon := strings.Index(raw[at:], ":"); colon >= 0 {
-				raw = "ssh://" + raw[:at+colon] + "/" + raw[at+colon+1:]
-			}
-		}
-	}
-	u, err := urlpkg.Parse(raw)
-	if err != nil {
-		return nil, err
-	}
-	switch u.Scheme {
-	case "http", "https", "ssh", "git":
-	default:
-		return nil, fmt.Errorf("unsupported repository scheme %q in %q", u.Scheme, raw)
-	}
-	if u.Host == "" {
-		return nil, fmt.Errorf("no host in %q", raw)
-	}
-	u.Scheme = "https"
-	u.User = nil
-	u.RawQuery = ""
-	u.Fragment = ""
-	u.RawPath = ""
-	u.Host = strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-	u.Path = strings.TrimSuffix(u.Path, "/")
-	u.Path = strings.TrimSuffix(u.Path, ".git")
-	return u, nil
-}
-
 // cratesIoRepo looks up the repository listed on crates.io for crate name.
 // Results (including failures) are cached so each crate is only queried once
 // per run, even when Cargo.lock lists several versions of it.
@@ -101,7 +63,7 @@ func lookupCratesIoRepo(name string) (*urlpkg.URL, error) {
 	if s.Crate.Repository == "" {
 		return nil, nil
 	}
-	return normalizeRepoURL(s.Crate.Repository)
+	return check.ParseRepoURL(s.Crate.Repository)
 }
 
 // ToCheckCargo collects the repositories of the package and all dependencies
@@ -110,7 +72,7 @@ func ToCheckCargo(c *Cargo) ([]check.Check, error) {
 	toCheck := []check.Check{}
 
 	if c.Package.Repository != "" {
-		u, err := normalizeRepoURL(c.Package.Repository)
+		u, err := check.ParseRepoURL(c.Package.Repository)
 		if err != nil {
 			logrus.Infof("%q did not parse correctly: %s", c.Package.Repository, err)
 		} else {
@@ -159,7 +121,7 @@ func ToCheckCargo(c *Cargo) ([]check.Check, error) {
 			logrus.Debugf("%q is a local path dependency ... skipping", dep)
 			continue
 		case dd.Git != "":
-			u, err = normalizeRepoURL(dd.Git)
+			u, err = check.ParseRepoURL(dd.Git)
 			if err != nil {
 				logrus.Infof("%q git source did not parse correctly: %s", dep, err)
 				continue
@@ -207,7 +169,7 @@ func ToCheckCargoLock(cl *CargoLock) ([]check.Check, error) {
 			logrus.Debugf("%q is a local package ... skipping", pkg.Name)
 			continue
 		case strings.HasPrefix(pkg.Source, "git+"):
-			u, err = normalizeRepoURL(pkg.Source)
+			u, err = check.ParseRepoURL(pkg.Source)
 			if err != nil {
 				logrus.Infof("%q source %q did not parse correctly: %s", pkg.Name, pkg.Source, err)
 				continue

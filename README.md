@@ -7,6 +7,7 @@ Currently checks:
 - rust `Cargo.toml` and `Cargo.lock`
 - nodejs `package.json`
 - python `requirements.txt` and `pyproject.toml`
+- git submodules `.gitmodules`
 
 ## Usage
 
@@ -63,7 +64,7 @@ export GITLAB_TOKEN=<your_gitlab_pat>
   - [x] python / pypi `requirements.txt`
     - [x] `pyproject.toml` https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
   - [x] rust `Cargo.toml`
-  - [ ] `.gitmodules`
+  - [x] `.gitmodules`
   - [ ] sourced workflows in `.github/workflows/*`
   - [ ] ruby / rubygems `Gemfile`
     - [API](https://guides.rubygems.org/rubygems-org-api/)
