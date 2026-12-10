@@ -1,0 +1,6 @@
+name: setup
+runs:
+  using: composite
+  steps:
+    - uses: composite-org/inner-action@v1
+    - uses: ./.github/actions/loop

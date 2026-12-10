@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        action: [actions/setup-go@v5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: quoted, with a comment
+        uses: "actions/setup-go@v5" # pinned
+      - uses: github/codeql-action/init@v3
+      - uses: ${{ matrix.action }}
+      - uses: docker://alpine:3.20
+      - uses: ./.github/actions/setup
+      - name: not an action
+        run: 'echo "uses: not/this@v1"'
+  reusable:
+    uses: octo-org/shared-workflows/.github/workflows/build.yml@main
+  flow: {runs-on: ubuntu-latest, steps: [{uses: Some-Org/Some-Action@v1}]}
